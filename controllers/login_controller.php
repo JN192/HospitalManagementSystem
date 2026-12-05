@@ -6,6 +6,8 @@ if (Auth::hasUsers() === false) {
     exit;
 }
 
+Auth::ensureDemoAccounts();
+
 $error = '';
 if (Auth::loginIsLocked()) {
     $error = 'Too many unsuccessful attempts. Please wait 15 minutes before trying again.';

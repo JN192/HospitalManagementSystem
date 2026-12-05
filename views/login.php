@@ -24,6 +24,25 @@
             <input id="password" name="password" type="password" autocomplete="current-password" required>
             <button type="submit" <?= Auth::loginIsLocked() ? 'disabled' : '' ?>>Log In</button>
         </form>
+        <section class="demo-logins" aria-labelledby="demo-logins-title">
+            <h2 id="demo-logins-title">Demo Login Credentials</h2>
+            <div class="demo-logins-table-wrap">
+                <table class="demo-logins-table">
+                    <thead>
+                        <tr><th>Role</th><th>Username</th><th>Password</th></tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach (Auth::demoAccounts() as $account): ?>
+                            <tr>
+                                <td><?= htmlspecialchars($account['role'], ENT_QUOTES, 'UTF-8') ?></td>
+                                <td><code><?= htmlspecialchars($account['username'], ENT_QUOTES, 'UTF-8') ?></code></td>
+                                <td><code><?= htmlspecialchars($account['password'], ENT_QUOTES, 'UTF-8') ?></code></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </main>
 </body>
 </html>

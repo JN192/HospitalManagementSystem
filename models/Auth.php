@@ -137,6 +137,47 @@ class Auth
         return self::ROLES;
     }
 
+    public static function demoAccounts(): array
+    {
+        return [
+            ['role' => 'Administrator', 'username' => 'demo_admin', 'password' => 'admin12345678'],
+            ['role' => 'Doctor', 'username' => 'demo_doctor', 'password' => 'DemoDoctor2026!'],
+            ['role' => 'Nurse', 'username' => 'demo_nurse', 'password' => 'DemoNurse2026!'],
+            ['role' => 'Receptionist', 'username' => 'demo_receptionist', 'password' => 'DemoReception2026!'],
+            ['role' => 'Cashier', 'username' => 'demo_cashier', 'password' => 'DemoCashier2026!'],
+            ['role' => 'Manager', 'username' => 'demo_manager', 'password' => 'DemoManager2026!'],
+        ];
+    }
+
+    public static function ensureDemoAccounts(): void
+    {
+        $pdo = getDBConnection();
+        $pdo->beginTransaction();
+
+        try {
+            $stmt = $pdo->prepare(
+                "INSERT INTO users (username, password, role, status)
+                 VALUES (:username, :password, :role, 'ACTIVE')
+                 ON DUPLICATE KEY UPDATE user_id = user_id"
+            );
+
+            foreach (self::demoAccounts() as $account) {
+                $stmt->execute([
+                    'username' => $account['username'],
+                    'password' => password_hash($account['password'], PASSWORD_DEFAULT),
+                    'role' => $account['role'],
+                ]);
+            }
+
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public static function canAccessPage(string $role, string $page): bool
     {
         if ($page === 'change_password') {
@@ -302,6 +343,7 @@ class Auth
         if ($stmt->rowCount() !== 1) {
             throw new RuntimeException('User account not found or password was not changed.');
         }
+        self::forgetTemporaryPassword($userId);
     }
 
     public static function authenticate(string $username, string $password): ?array
@@ -390,6 +432,15 @@ class Auth
 
         if ($stmt->rowCount() !== 1) {
             throw new RuntimeException('The password could not be updated for this account.');
+        }
+        self::forgetTemporaryPassword($userId);
+    }
+
+    private static function forgetTemporaryPassword(int $userId): void
+    {
+        unset($_SESSION['temporary_passwords'][$userId]);
+        if (empty($_SESSION['temporary_passwords'])) {
+            unset($_SESSION['temporary_passwords']);
         }
     }
 

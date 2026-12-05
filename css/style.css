@@ -239,6 +239,69 @@ body {
     cursor: not-allowed;
 }
 
+.demo-logins {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #dbe3eb;
+}
+
+.demo-logins h2 {
+    margin-bottom: 6px;
+    color: navy;
+    font-size: 18px;
+}
+
+.demo-logins > p {
+    margin-bottom: 12px;
+    color: #526579;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.demo-logins-table-wrap {
+    overflow-x: auto;
+}
+
+.demo-logins-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.demo-logins-table th,
+.demo-logins-table td {
+    padding: 8px 6px;
+    border: 1px solid #dbe3eb;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.demo-logins-table th {
+    background: #f1f5f9;
+}
+
+.demo-logins form {
+    margin-bottom: 12px;
+}
+
+.demo-logins button {
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 5px;
+    background: navy;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+}
+
+.demo-logins button:hover {
+    background: steelblue;
+}
+
+.demo-logins-table code {
+    color: #1e293b;
+}
+
 .auth-error {
     padding: 10px;
     border-left: 4px solid #b91c1c;
