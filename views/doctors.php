@@ -16,6 +16,9 @@
     <label>Department<br>
         <select name="department_id" required>
             <option value="">-- Select --</option>
+            <?php if (empty($departments)): ?>
+                <option value="" disabled>No departments available</option>
+            <?php endif; ?>
             <?php foreach ($departments as $d): ?>
                 <option value="<?= $d['department_id'] ?>" <?= (($editDoctor['department_id'] ?? '') == $d['department_id']) ? 'selected' : '' ?>>
                     <?= htmlspecialchars($d['department_name']) ?>

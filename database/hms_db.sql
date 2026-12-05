@@ -61,6 +61,16 @@ CREATE TABLE `departments` (
   `department_name` varchar(100) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+INSERT INTO `departments` (`department_name`) VALUES
+('Cardiology'),
+('Emergency'),
+('General Medicine'),
+('Neurology'),
+('Obstetrics and Gynecology'),
+('Orthopedics'),
+('Pediatrics'),
+('Surgery');
+
 -- --------------------------------------------------------
 
 --

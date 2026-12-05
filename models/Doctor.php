@@ -33,7 +33,42 @@ class Doctor
     public static function getAllDepartments(): array
     {
         $pdo = getDBConnection();
-        return $pdo->query("SELECT * FROM departments ORDER BY department_name")->fetchAll();
+        $departments = $pdo->query(
+            "SELECT department_id, department_name FROM departments ORDER BY department_name"
+        )->fetchAll();
+
+        if (!empty($departments)) {
+            return $departments;
+        }
+
+        $defaults = [
+            'Cardiology',
+            'Emergency',
+            'General Medicine',
+            'Neurology',
+            'Obstetrics and Gynecology',
+            'Orthopedics',
+            'Pediatrics',
+            'Surgery',
+        ];
+
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare("INSERT INTO departments (department_name) VALUES (:department_name)");
+            foreach ($defaults as $departmentName) {
+                $stmt->execute(['department_name' => $departmentName]);
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        return $pdo->query(
+            "SELECT department_id, department_name FROM departments ORDER BY department_name"
+        )->fetchAll();
     }
 
     public static function create(array $data): void
