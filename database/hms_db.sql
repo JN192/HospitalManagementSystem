@@ -74,6 +74,22 @@ INSERT INTO `departments` (`department_name`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `application_sessions`
+--
+
+CREATE TABLE `application_sessions` (
+  `session_id` varchar(128) NOT NULL,
+  `session_data` mediumblob NOT NULL,
+  `last_activity` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+ALTER TABLE `application_sessions`
+  ADD PRIMARY KEY (`session_id`),
+  ADD KEY `idx_application_sessions_last_activity` (`last_activity`);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `discharges`
 --
 

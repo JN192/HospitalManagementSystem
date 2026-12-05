@@ -1,6 +1,71 @@
 <?php
 require_once __DIR__ . '/../config/database.php';
 
+class DatabaseSessionHandler implements SessionHandlerInterface
+{
+    public function open(string $path, string $name): bool
+    {
+        $pdo = getDBConnection();
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS application_sessions (
+                session_id VARCHAR(128) NOT NULL PRIMARY KEY,
+                session_data MEDIUMBLOB NOT NULL,
+                last_activity DATETIME NOT NULL,
+                INDEX idx_application_sessions_last_activity (last_activity)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+        );
+        return true;
+    }
+
+    public function close(): bool
+    {
+        return true;
+    }
+
+    public function read(string $id): string|false
+    {
+        $stmt = getDBConnection()->prepare(
+            'SELECT session_data FROM application_sessions WHERE session_id = :session_id'
+        );
+        $stmt->execute(['session_id' => $id]);
+        $data = $stmt->fetchColumn();
+        return $data === false ? '' : (string)$data;
+    }
+
+    public function write(string $id, string $data): bool
+    {
+        $stmt = getDBConnection()->prepare(
+            'INSERT INTO application_sessions (session_id, session_data, last_activity)
+             VALUES (:session_id, :session_data, NOW())
+             ON DUPLICATE KEY UPDATE session_data = VALUES(session_data), last_activity = NOW()'
+        );
+        $stmt->bindValue(':session_id', $id, PDO::PARAM_STR);
+        $stmt->bindValue(':session_data', $data, PDO::PARAM_LOB);
+        return $stmt->execute();
+    }
+
+    public function destroy(string $id): bool
+    {
+        $stmt = getDBConnection()->prepare(
+            'DELETE FROM application_sessions WHERE session_id = :session_id'
+        );
+        return $stmt->execute(['session_id' => $id]);
+    }
+
+    public function gc(int $max_lifetime): int|false
+    {
+        $stmt = getDBConnection()->prepare(
+            'DELETE FROM application_sessions
+             WHERE last_activity < DATE_SUB(NOW(), INTERVAL :max_lifetime SECOND)'
+        );
+        $stmt->bindValue(':max_lifetime', $max_lifetime, PDO::PARAM_INT);
+        if (!$stmt->execute()) {
+            return false;
+        }
+        return $stmt->rowCount();
+    }
+}
+
 class Auth
 {
     private const PAGE_ACCESS = [
@@ -26,6 +91,7 @@ class Auth
 
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        session_set_save_handler(new DatabaseSessionHandler(), true);
         $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
         $cookiePath = strpos($requestPath, '/HospitalManagementSystem/') === 0
             ? '/HospitalManagementSystem'
