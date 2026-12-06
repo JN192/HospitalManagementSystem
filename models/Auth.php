@@ -155,14 +155,16 @@ class Auth
         $pdo->beginTransaction();
 
         try {
+            $nextId = (int)$pdo->query('SELECT COALESCE(MAX(user_id), 0) + 1 FROM users')->fetchColumn();
             $stmt = $pdo->prepare(
-                "INSERT INTO users (username, password, role, status)
-                 VALUES (:username, :password, :role, 'ACTIVE')
+                "INSERT INTO users (user_id, username, password, role, status)
+                 VALUES (:user_id, :username, :password, :role, 'ACTIVE')
                  ON DUPLICATE KEY UPDATE user_id = user_id"
             );
 
             foreach (self::demoAccounts() as $account) {
                 $stmt->execute([
+                    'user_id' => $nextId++,
                     'username' => $account['username'],
                     'password' => password_hash($account['password'], PASSWORD_DEFAULT),
                     'role' => $account['role'],
