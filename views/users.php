@@ -48,7 +48,9 @@
                         <td><?= htmlspecialchars($account['role'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($account['status'], ENT_QUOTES, 'UTF-8') ?></td>
                         <td class="user-actions">
-                            <?php if ((int)$account['user_id'] !== $currentUserId): ?>
+                            <?php if (Auth::isDemoAccount($account['username'])): ?>
+                                <span>Protected demo account</span>
+                            <?php elseif ((int)$account['user_id'] !== $currentUserId): ?>
                                 <form method="post" action="index.php?page=users">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="action" value="status">
@@ -64,7 +66,7 @@
                             <?php else: ?>
                                 <span>Current account</span>
                             <?php endif; ?>
-                            <?php if ((int)$account['user_id'] !== $currentUserId): ?>
+                            <?php if (!Auth::isDemoAccount($account['username']) && (int)$account['user_id'] !== $currentUserId): ?>
                                 <form method="post" action="index.php?page=users">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="action" value="role">
@@ -77,13 +79,15 @@
                                     <button type="submit" class="user-action-button">Update Role</button>
                                 </form>
                             <?php endif; ?>
-                            <form method="post" action="index.php?page=users" class="user-reset-form">
-                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
-                                <input type="hidden" name="action" value="reset_password">
-                                <input type="hidden" name="user_id" value="<?= (int)$account['user_id'] ?>">
-                                <input name="password" type="password" minlength="12" maxlength="72" placeholder="New password" aria-label="New password for <?= htmlspecialchars($account['username'], ENT_QUOTES, 'UTF-8') ?>" required>
-                                <button type="submit" class="user-action-button">Reset Password</button>
-                            </form>
+                            <?php if (!Auth::isDemoAccount($account['username'])): ?>
+                                <form method="post" action="index.php?page=users" class="user-reset-form">
+                                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Auth::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                    <input type="hidden" name="action" value="reset_password">
+                                    <input type="hidden" name="user_id" value="<?= (int)$account['user_id'] ?>">
+                                    <input name="password" type="password" minlength="12" maxlength="72" placeholder="New password" aria-label="New password for <?= htmlspecialchars($account['username'], ENT_QUOTES, 'UTF-8') ?>" required>
+                                    <button type="submit" class="user-action-button">Reset Password</button>
+                                </form>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; endif; ?>

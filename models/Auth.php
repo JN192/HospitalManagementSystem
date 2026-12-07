@@ -149,6 +149,24 @@ class Auth
         ];
     }
 
+    public static function isDemoAccount(string $username): bool
+    {
+        foreach (self::demoAccounts() as $account) {
+            if (strcasecmp($account['username'], $username) === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function assertNotDemoAccount(string $username): void
+    {
+        if (self::isDemoAccount($username)) {
+            throw new RuntimeException('Demo accounts are protected and cannot be changed.');
+        }
+    }
+
     public static function ensureDemoAccounts(): void
     {
         $pdo = getDBConnection();
@@ -228,6 +246,9 @@ class Auth
         if (!in_array($role, self::ROLES, true)) {
             throw new InvalidArgumentException('Choose a valid user role.');
         }
+        if (self::isDemoAccount($username)) {
+            throw new InvalidArgumentException('Demo usernames are reserved.');
+        }
 
         $pdo = getDBConnection();
         $pdo->beginTransaction();
@@ -264,12 +285,13 @@ class Auth
         $pdo = getDBConnection();
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare('SELECT role, status FROM users WHERE user_id = :user_id FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT username, role, status FROM users WHERE user_id = :user_id FOR UPDATE');
             $stmt->execute(['user_id' => $userId]);
             $target = $stmt->fetch();
             if (!$target) {
                 throw new RuntimeException('User account not found.');
             }
+            self::assertNotDemoAccount($target['username']);
 
             if ($status === 'INACTIVE'
                 && $target['status'] === 'ACTIVE'
@@ -306,12 +328,13 @@ class Auth
         $pdo = getDBConnection();
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare('SELECT role, status FROM users WHERE user_id = :user_id FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT username, role, status FROM users WHERE user_id = :user_id FOR UPDATE');
             $stmt->execute(['user_id' => $userId]);
             $target = $stmt->fetch();
             if (!$target) {
                 throw new RuntimeException('User account not found.');
             }
+            self::assertNotDemoAccount($target['username']);
 
             $wasAdmin = in_array(strtolower($target['role']), ['admin', 'administrator'], true);
             if ($target['status'] === 'ACTIVE' && $wasAdmin && $role !== 'Administrator') {
@@ -337,13 +360,31 @@ class Auth
 
     public static function resetUserPassword(int $userId, string $password): void
     {
-        $stmt = getDBConnection()->prepare('UPDATE users SET password = :password WHERE user_id = :user_id');
-        $stmt->execute([
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-            'user_id' => $userId,
-        ]);
-        if ($stmt->rowCount() !== 1) {
-            throw new RuntimeException('User account not found or password was not changed.');
+        $pdo = getDBConnection();
+        $pdo->beginTransaction();
+        try {
+            $lookup = $pdo->prepare('SELECT username FROM users WHERE user_id = :user_id FOR UPDATE');
+            $lookup->execute(['user_id' => $userId]);
+            $username = $lookup->fetchColumn();
+            if ($username === false) {
+                throw new RuntimeException('User account not found.');
+            }
+            self::assertNotDemoAccount($username);
+
+            $stmt = $pdo->prepare('UPDATE users SET password = :password WHERE user_id = :user_id');
+            $stmt->execute([
+                'password' => password_hash($password, PASSWORD_DEFAULT),
+                'user_id' => $userId,
+            ]);
+            if ($stmt->rowCount() !== 1) {
+                throw new RuntimeException('User account password was not changed.');
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
         self::forgetTemporaryPassword($userId);
     }
@@ -424,16 +465,35 @@ class Auth
 
     public static function changePassword(int $userId, string $password): void
     {
-        $stmt = getDBConnection()->prepare(
-            "UPDATE users SET password = :password WHERE user_id = :user_id AND status = 'ACTIVE'"
-        );
-        $stmt->execute([
-            'password' => password_hash($password, PASSWORD_DEFAULT),
-            'user_id' => $userId,
-        ]);
+        $pdo = getDBConnection();
+        $pdo->beginTransaction();
+        try {
+            $lookup = $pdo->prepare(
+                "SELECT username FROM users WHERE user_id = :user_id AND status = 'ACTIVE' FOR UPDATE"
+            );
+            $lookup->execute(['user_id' => $userId]);
+            $username = $lookup->fetchColumn();
+            if ($username === false) {
+                throw new RuntimeException('The password could not be updated for this account.');
+            }
+            self::assertNotDemoAccount($username);
 
-        if ($stmt->rowCount() !== 1) {
-            throw new RuntimeException('The password could not be updated for this account.');
+            $stmt = $pdo->prepare(
+                "UPDATE users SET password = :password WHERE user_id = :user_id AND status = 'ACTIVE'"
+            );
+            $stmt->execute([
+                'password' => password_hash($password, PASSWORD_DEFAULT),
+                'user_id' => $userId,
+            ]);
+            if ($stmt->rowCount() !== 1) {
+                throw new RuntimeException('The password could not be updated for this account.');
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
         self::forgetTemporaryPassword($userId);
     }
